@@ -1,8 +1,8 @@
 ---
 
 services:
-  task4_service:
-    container_name: task4-service
+  index-tracker:
+    container_name: index-tracker-app
     build:
       context: ./
       dockerfile: ./build/task4_service/dockerfile
@@ -16,7 +16,7 @@ services:
     
   postgres:
     image: postgres:16-alpine
-    container_name: task4-db
+    container_name: index-tracker-db
     environment:
       POSTGRES_DB: ${PSQL_NAME}
       POSTGRES_USER: ${PSQL_USER}
@@ -33,12 +33,11 @@ services:
       - "${DOCKER_PSQL_PORT}:${PSQL_PORT}"
 
   migration:
-    container_name: task4-migrator
-    build:
-      context: ./
-      dockerfile: ./build/migrator/dockerfile
+    image: ghcr.io/kukymbr/goose-docker-cmd:latest
+    volumes:
+      - ./migrations:/migrations
     command:
-      ["goose", "-dir", "migrations", "postgres", "host=${PSQL_HOST} port=${PSQL_PORT} dbname=${PSQL_NAME} user=${PSQL_USER} password=${PSQL_PASSWORD} sslmode=disable", "up"]
+      ["-dir", "/migrations", "postgres", "host=${PSQL_HOST} port=${PSQL_PORT} dbname=${PSQL_NAME} user=${PSQL_USER} password=${PSQL_PASSWORD} sslmode=disable", "up"]
     depends_on:
       postgres:
         condition: service_healthy
