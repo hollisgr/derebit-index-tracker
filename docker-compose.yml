@@ -1,19 +1,20 @@
----
-
 services:
   index-tracker:
     container_name: index-tracker-app
     build:
-      context: ./
-      dockerfile: ./build/task4_service/dockerfile
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
     depends_on:
       postgres:
         condition: service_healthy
       migration:
         condition: service_completed_successfully
-    ports: 
+    ports:
       - "${DOCKER_SERVICE_PORT}:${LISTEN_PORT}"
-    
+    restart: unless-stopped
+
   postgres:
     image: postgres:16-alpine
     container_name: index-tracker-db
@@ -21,27 +22,32 @@ services:
       POSTGRES_DB: ${PSQL_NAME}
       POSTGRES_USER: ${PSQL_USER}
       POSTGRES_PASSWORD: ${PSQL_PASSWORD}
-      POSTGRES_PORT: ${PSQL_PORT}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${PSQL_USER} -d ${PSQL_NAME}"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
       retries: 5
     volumes:
-      - ./postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
     ports:
       - "${DOCKER_PSQL_PORT}:${PSQL_PORT}"
+    restart: unless-stopped
 
   migration:
     image: ghcr.io/kukymbr/goose-docker-cmd:latest
+    container_name: index-tracker-migration
     volumes:
       - ./migrations:/migrations
     command:
-      ["-dir", "/migrations", "postgres", "host=${PSQL_HOST} port=${PSQL_PORT} dbname=${PSQL_NAME} user=${PSQL_USER} password=${PSQL_PASSWORD} sslmode=disable", "up"]
+      [
+        "-dir", "/migrations",
+        "postgres",
+        "host=${PSQL_HOST} port=${PSQL_PORT} dbname=${PSQL_NAME} user=${PSQL_USER} password=${PSQL_PASSWORD} sslmode=disable",
+        "up"
+      ]
     depends_on:
       postgres:
         condition: service_healthy
 
 volumes:
   postgres_data:
-    driver: local
