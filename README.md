@@ -1,6 +1,6 @@
 # Deribit Index Price Tracker
 
-A Go (1.25) service using `gin-gonic/gin` that fetches cryptocurrency index prices (`btc_usd`, `eth_usd`) from [Deribit](https://deribit.com) at configurable intervals and stores them in PostgreSQL 16 via `pgxpool`. Managed with Docker Compose, `goose` migrations, and `cleanenv`.
+A Go (1.27+) service using `gin-gonic/gin` that fetches cryptocurrency index prices (`btc_usd`, `eth_usd`) from [Deribit](https://deribit.com) at configurable intervals and stores them in PostgreSQL 16 via `pgxpool`. Managed with Docker Compose, `goose` migrations, and `cleanenv`.
 
 ## Config example 
 
