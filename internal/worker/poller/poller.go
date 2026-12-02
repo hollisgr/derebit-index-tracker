@@ -24,12 +24,12 @@ type Poller struct {
 	interval time.Duration
 }
 
-func New(cfg config.Config, fetcher PriceFetcher, saver PriceSaver) *Poller {
+func New(cfg config.DeribitConfig, fetcher PriceFetcher, saver PriceSaver) *Poller {
 	return &Poller{
 		fetcher:  fetcher,
 		saver:    saver,
-		tickers:  cfg.Deribit.Tickers,
-		interval: cfg.Deribit.PollInterval,
+		tickers:  cfg.Tickers,
+		interval: cfg.PollInterval,
 	}
 }
 

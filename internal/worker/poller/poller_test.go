@@ -58,11 +58,9 @@ func TestPoller_Run(t *testing.T) {
 		}
 		saver := &mockSaver{}
 
-		cfg := config.Config{
-			Deribit: config.DeribitConfig{
-				Tickers:      []string{"btc_usd", "eth_usd"},
-				PollInterval: 50 * time.Millisecond,
-			},
+		cfg := config.DeribitConfig{
+			Tickers:      []string{"btc_usd", "eth_usd"},
+			PollInterval: 50 * time.Millisecond,
 		}
 
 		p := poller.New(cfg, fetcher, saver)
@@ -117,11 +115,9 @@ func TestPoller_Run(t *testing.T) {
 		}
 		saver := &mockSaver{}
 
-		cfg := config.Config{
-			Deribit: config.DeribitConfig{
-				Tickers:      []string{"btc_usd", "eth_usd"},
-				PollInterval: time.Hour, // длинный интервал, сработает только стартовый сбор
-			},
+		cfg := config.DeribitConfig{
+			Tickers:      []string{"btc_usd", "eth_usd"},
+			PollInterval: time.Hour, // длинный интервал, сработает только стартовый сбор
 		}
 
 		p := poller.New(cfg, fetcher, saver)
