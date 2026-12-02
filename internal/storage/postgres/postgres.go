@@ -1,6 +1,11 @@
 package postgres
 
 import (
+	"context"
+	"derebit-index-tracker/internal/model"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -12,4 +17,70 @@ func New(db *pgxpool.Pool) *Storage {
 	return &Storage{
 		db: db,
 	}
+}
+
+func (s *Storage) SaveIndexPrice(ctx context.Context, data model.IndexData) error {
+	query := `
+		INSERT INTO price_records (
+			ticker,
+			price,
+			timestamp
+		)
+		VALUES (
+			@ticker,
+			@price,
+			@timestamp
+		)
+	`
+
+	args := pgx.NamedArgs{
+		"ticker":    data.Ticker,
+		"price":     data.Price,
+		"timestamp": data.Timestamp,
+	}
+
+	tag, err := s.db.Exec(ctx, query, args)
+	if err != nil {
+		return fmt.Errorf("db: save index price err: %w", err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("db: save index price err: no rows affected")
+	}
+
+	return nil
+}
+
+func (s *Storage) GetAllByTicker(ctx context.Context, ticker string, offset int, limit int) ([]model.IndexData, error) {
+	query := `
+		SELECT 
+			id,
+			ticker,
+			price,
+			timestamp
+		FROM
+			price_records
+		WHERE ticker = @ticker
+		ORDER BY id DESC
+		OFFSET @offset
+		LIMIT @limit
+	`
+
+	args := pgx.NamedArgs{
+		"ticker": ticker,
+		"offset": offset,
+		"limit":  limit,
+	}
+
+	rows, err := s.db.Query(ctx, query, args)
+	if err != nil {
+		return nil, fmt.Errorf("db: get all by ticker query err: %w", err)
+	}
+
+	res, err := pgx.CollectRows(rows, pgx.RowToStructByName[model.IndexData])
+	if err != nil {
+		return nil, fmt.Errorf("db: get all by ticker collect err: %w", err)
+	}
+
+	return res, nil
 }
