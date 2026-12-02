@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"derebit-index-tracker/internal/model"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -108,9 +109,11 @@ func (s *Storage) GetLatestByTicker(ctx context.Context, ticker string) (model.I
 
 	res, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[model.IndexData])
 	if err != nil {
-		return model.IndexData{}, fmt.Errorf("db: get all by ticker collect err: %w", err)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return model.IndexData{}, fmt.Errorf("db: get latest by ticker: %w", model.ErrNotFound)
+		}
+		return model.IndexData{}, fmt.Errorf("db: get latest by ticker collect err: %w", err)
 	}
-
 	return res, nil
 }
 
