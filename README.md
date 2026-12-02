@@ -1,6 +1,8 @@
-# derebit-index-tracker
+# Deribit Index Price Tracker
 
-## config example:
+A Go (1.25) service using `gin-gonic/gin` that fetches cryptocurrency index prices (`btc_usd`, `eth_usd`) from [Deribit](https://deribit.com) at configurable intervals and stores them in PostgreSQL 16 via `pgxpool`. Managed with Docker Compose, `goose` migrations, and `cleanenv`.
+
+## Config example 
 
 ```
 LISTEN_PORT=8080
@@ -18,3 +20,25 @@ DERIBIT_TICKERS=btc_usd,eth_usd
 DERIBIT_POLL_INTERVAL=1m
 DERIBIT_REQUEST_TIMEOUT=10s
 ```
+
+## Quick Start (Docker Compose)
+
+1. Create a `.env` file from the configuration template.
+2. Run `docker compose up --build -d` to spin up PostgreSQL, apply schema migrations, start periodic polling, and launch the API at `http://localhost:8001`.
+3. Run tests with race detection: `go test -v -race ./...`
+
+## API Reference
+
+All endpoints take a case-insensitive `ticker` query parameter (e.g., `btc_usd`):
+
+* **GET `/api/v1/prices`** — Get all saved prices (supports `limit` and `offset` pagination).
+* **GET `/api/v1/prices/latest`** — Get the most recent price record.
+* **GET `/api/v1/prices/filter`** — Filter prices by Unix timestamp range (`from` and `to`).
+
+## Key Design Decisions
+
+* **Clean Architecture:** Separates transport, domain service, Postgres storage, Deribit client, and poller layers with consumer-side interfaces.
+* **Response Models Separation:** Domain models (`model.IndexData`) are kept free of JSON tags and mapped to dedicated HTTP response structs (`indexDataResponse` in `internal/handler/response.go`), preventing internal fields like `ID` from leaking into the API.
+* **Graceful Shutdown & No Global State:** Explicit dependency injection with `context` cancellation and clean `SIGINT`/`SIGTERM` handling.
+* **Concurrent Polling:** Fetches multiple tickers concurrently using `sync.WaitGroup` and an immediate initial startup fetch.
+* **Safe Pagination & Indexing:** Uses composite indexes on `(ticker, timestamp)` and `(ticker, id)` with enforced limit boundaries.
