@@ -36,7 +36,7 @@ All endpoints take a case-insensitive `ticker` query parameter (e.g., `btc_usd`)
 * **GET `/api/v1/prices/filter`** — Filter prices by Unix timestamp range (`from` and `to`).
 
 ## Key Design Decisions
-
+* **Go Stack Adaptation:** The service is implemented in Go as an idiomatic alternative to the reference Python stack (`FastAPI` + `Celery` + `aiohttp`), replacing external task brokers with lightweight concurrent goroutines (`time.Ticker` + `sync.WaitGroup`), `gin-gonic/gin` for HTTP routing, and `net/http` with `context` timeouts for the Deribit client.
 * **Clean Architecture:** Separates transport, domain service, Postgres storage, Deribit client, and poller layers with consumer-side interfaces.
 * **Response Models Separation:** Domain models (`model.IndexData`) are kept free of JSON tags and mapped to dedicated HTTP response structs (`indexDataResponse` in `internal/handler/response.go`), preventing internal fields like `ID` from leaking into the API.
 * **Graceful Shutdown & No Global State:** Explicit dependency injection with `context` cancellation and clean `SIGINT`/`SIGTERM` handling.
