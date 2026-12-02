@@ -104,13 +104,13 @@ func (s *Storage) GetLatestByTicker(ctx context.Context, ticker string) (model.I
 
 	rows, err := s.db.Query(ctx, query, args)
 	if err != nil {
-		return model.IndexData{}, fmt.Errorf("db: get all by ticker query err: %w", err)
+		return model.IndexData{}, fmt.Errorf("db: get latest by ticker query err: %w", err)
 	}
 
 	res, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[model.IndexData])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return model.IndexData{}, fmt.Errorf("db: get latest by ticker: %w", model.ErrNotFound)
+			return model.IndexData{}, fmt.Errorf("db: get latest by ticker collect err: %w", model.ErrNotFound)
 		}
 		return model.IndexData{}, fmt.Errorf("db: get latest by ticker collect err: %w", err)
 	}

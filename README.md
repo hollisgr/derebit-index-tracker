@@ -41,4 +41,4 @@ All endpoints take a case-insensitive `ticker` query parameter (e.g., `btc_usd`)
 * **Response Models Separation:** Domain models (`model.IndexData`) are kept free of JSON tags and mapped to dedicated HTTP response structs (`indexDataResponse` in `internal/handler/response.go`), preventing internal fields like `ID` from leaking into the API.
 * **Graceful Shutdown & No Global State:** Explicit dependency injection with `context` cancellation and clean `SIGINT`/`SIGTERM` handling.
 * **Concurrent Polling:** Fetches multiple tickers concurrently using `sync.WaitGroup` and an immediate initial startup fetch.
-* **Safe Pagination & Indexing:** Uses composite indexes on `(ticker, timestamp)` and `(ticker, id)` with enforced limit boundaries.
+* **Safe Pagination & Indexing:** Uses composite indexes on `(ticker, timestamp)` for fast date-range filtering and latest price lookups, and `(ticker, id)` for ordered pagination with enforced limit boundaries (`default: 100`, `max: 1000`).

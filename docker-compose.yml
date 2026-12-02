@@ -3,7 +3,7 @@ services:
     container_name: index-tracker-app
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: dockerfile
     env_file:
       - .env
     depends_on:
