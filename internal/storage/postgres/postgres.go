@@ -58,8 +58,7 @@ func (s *Storage) GetAllByTicker(ctx context.Context, ticker string, offset int,
 			ticker,
 			price,
 			timestamp
-		FROM
-			price_records
+		FROM price_records
 		WHERE ticker = @ticker
 		ORDER BY id DESC
 		OFFSET @offset
@@ -80,6 +79,69 @@ func (s *Storage) GetAllByTicker(ctx context.Context, ticker string, offset int,
 	res, err := pgx.CollectRows(rows, pgx.RowToStructByName[model.IndexData])
 	if err != nil {
 		return nil, fmt.Errorf("db: get all by ticker collect err: %w", err)
+	}
+
+	return res, nil
+}
+
+func (s *Storage) GetLatestByTicker(ctx context.Context, ticker string) (model.IndexData, error) {
+	query := `
+		SELECT 
+			id,
+			ticker,
+			price,
+			timestamp
+		FROM price_records
+		WHERE ticker = @ticker
+		ORDER BY timestamp DESC
+		LIMIT 1
+	`
+
+	args := pgx.NamedArgs{
+		"ticker": ticker,
+	}
+
+	rows, err := s.db.Query(ctx, query, args)
+	if err != nil {
+		return model.IndexData{}, fmt.Errorf("db: get all by ticker query err: %w", err)
+	}
+
+	res, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[model.IndexData])
+	if err != nil {
+		return model.IndexData{}, fmt.Errorf("db: get all by ticker collect err: %w", err)
+	}
+
+	return res, nil
+}
+
+func (s *Storage) GetByDateRange(ctx context.Context, ticker string, from int64, to int64) ([]model.IndexData, error) {
+	query := `
+		SELECT
+			id,
+			ticker,
+			price,
+			timestamp
+		FROM
+			price_records
+		WHERE ticker = @ticker
+		  AND timestamp BETWEEN @from AND @to
+		ORDER BY id ASC
+	`
+
+	args := pgx.NamedArgs{
+		"ticker": ticker,
+		"from":   from,
+		"to":     to,
+	}
+
+	rows, err := s.db.Query(ctx, query, args)
+	if err != nil {
+		return nil, fmt.Errorf("db: get by date range query err: %w", err)
+	}
+
+	res, err := pgx.CollectRows(rows, pgx.RowToStructByName[model.IndexData])
+	if err != nil {
+		return nil, fmt.Errorf("db: get by date range collect err: %w", err)
 	}
 
 	return res, nil
